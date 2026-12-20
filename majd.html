@@ -130,7 +130,7 @@ function render(sk){
   h+='</div>'}
  $("days").innerHTML=h;
  var pc=0;for(var a=0;a<5;a++)["a","r"].forEach(function(q){P.forEach(function(p){var k=iso(w.d[a])+"|"+q+"|"+p[0];if(D[k]&&!S.marks[k])pc++})});
- $("dv").innerHTML=(live?'<div class="card" style="border-color:var(--ac)">🔔 '+live+'</div>':'')+(pc?'<div class="card"><b>'+pc+' check(s) passager à valider</b><div class="note">Les trajets marqués • ont été cochés par Olfa ou Gaddour.</div><div class="fx"><button id="vl">Valider tout</button></div></div>':'')+'<div class="note" style="margin:0 0 8px">'+((db||sync)?'● Synchronisation active'+(lsy?' · dernière vérification '+lsy:'')+(lrx?' · dernier message '+lrx:''):'○ Synchronisation indisponible')+'</div>';
+ $("dv").innerHTML=(live?'<div class="card" style="border-color:var(--ac)">🔔 '+live+'</div>':'')+(pc?'<div class="card"><b>'+pc+' check(s) passager à valider</b><div class="note">Les trajets marqués • ont été cochés par Olfa ou Gaddour.</div><div class="fx"><button id="vl">Valider tout</button></div></div>':'')+'<div class="note" style="margin:0 0 8px">'+((db||sync)?'● Synchronisation active'+(lsy?' · dernière vérification '+lsy:'')+(lrx?' · dernier message '+lrx:''):'○ Synchronisation indisponible'+(perr?' ('+perr+')':''))+'</div>';
  var mo=w.ws.slice(0,7),sm='<table><tr><th></th><th>Semaine</th><th>Mois</th><th>Solde</th></tr>',tw=0,tm=0;
  P.forEach(function(p){var s=st(p[0],w),b=cnt(p[0],mo+"-01",mo+"-31");tw+=s.due;tm+=b*S.price;
   sm+='<tr><td>'+p[1]+'</td><td>'+s.n+' · <b>'+fmt(s.due)+'</b></td><td><b>'+fmt(b*S.price)+'</b></td><td class="'+bc(s.bal)+'"><b>'+bt(s.bal)+'</b></td></tr>'});
@@ -202,7 +202,7 @@ function ckm(x){var c=/^(ck|un)-([og])-(\d{4})(\d{2})(\d{2})-([ar])$/.exec(x||""
  live=(c[2]=="o"?"Olfa":"Gaddour")+(c[1]=="ck"?" a coché ":" a annulé ")+JC[(d.getDay()+6)%7]+" "+d.getDate()+" "+(c[6]=="a"?"aller":"retour")+" : enregistré";
  try{navigator.vibrate&&navigator.vibrate(120)}catch(e){}
  setTimeout(function(){live="";render(true)},9000);render(true)}
-var seen={},lsy="";
+var seen={},lsy="",perr="";
 var lrx="";
 function snm(x){var a=(x||"").split("|");if(a.length<5||a[0]!=="sn"||!/^[og]$/.test(a[1]))return false;
  var p=a[1],ts=+a[2],w=a[3],ks=a[4]?a[4].split(","):[];if(!(ts>0)||!/^\d{8}$/.test(w))return true;
@@ -220,18 +220,18 @@ function snm(x){var a=(x||"").split("|");if(a.length<5||a[0]!=="sn"||!/^[og]$/.t
  S.sn[p]={ts:ts,keys:Object.keys(cur)};save();
  if(parts.length){live=(p=="o"?"Olfa":"Gaddour")+" : "+parts.slice(0,3).join(", ");try{navigator.vibrate&&navigator.vibrate(120)}catch(e){}setTimeout(function(){live="";render(true)},9000)}
  render(true);return true}
-function rx(m){if(!m||(m.event&&m.event!=="message"))return;if(m.id){if(seen[m.id])return;seen[m.id]=1;S.ls=m.id;save()}
+function rx(m){if(!m||(m.event&&m.event!=="message"))return;if(m.id){if(seen[m.id])return;seen[m.id]=1}
  if(m.time){var t=new Date(m.time*1000);lrx=("0"+t.getHours()).slice(-2)+":"+("0"+t.getMinutes()).slice(-2)}
- if(!snm(m.message))ckm(m.message)}
+ snm(m.message)}
 function listen(){if(!window.EventSource||location.protocol.indexOf("http")!==0)return;
- var es=new EventSource("https://ntfy.sh/"+S.tp+"/sse?since="+(S.ls||"12h"));
+ var es=new EventSource("https://ntfy.sh/"+S.tp+"/sse?since=12h");
  es.onopen=function(){sync=true;render(true)};es.onerror=function(){sync=false;render(true)};
  es.onmessage=function(e){try{rx(JSON.parse(e.data))}catch(x){}}}
 function poll(){if(location.protocol.indexOf("http")!==0)return;
- fetch("https://ntfy.sh/"+S.tp+"/json?poll=1&since="+(S.ls||"12h")).then(function(r){if(!r.ok)throw 0;return r.text()}).then(function(t){
+ fetch("https://ntfy.sh/"+S.tp+"/json?poll=1&since=12h&_="+Date.now(),{cache:"no-store"}).then(function(r){if(!r.ok){perr="erreur "+r.status;throw 0}perr="";return r.text()}).then(function(t){
   t.split("\n").forEach(function(l){if(!l.trim())return;try{rx(JSON.parse(l))}catch(x){}});
   var d=new Date(),n=("0"+d.getHours()).slice(-2)+":"+("0"+d.getMinutes()).slice(-2);sync=true;if(n!==lsy){lsy=n;render(true)}
- }).catch(function(){if(sync){sync=false;render(true)}})}
+ }).catch(function(){if(!perr)perr="réseau bloqué";if(sync){sync=false;render(true)}})}
 $("cn").onchange=function(){S.cn=this.value;save()};
 $("po").onchange=function(){S.ph.o=this.value;save()};$("pg").onchange=function(){S.ph.g=this.value;save()};
 $("cp").onclick=function(){var m=$("rm"),t=msg(rp),f=function(){m.textContent="Copie impossible : sélectionnez le texte du relevé."};
