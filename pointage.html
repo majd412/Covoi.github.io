@@ -4,47 +4,58 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Pointage</title>
-<style>
-body{font:16px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;margin:0;background:#eef1f5;color:#14213d}
-h1{margin:0;padding:16px;background:linear-gradient(135deg,#0b2545,#13497a);color:#fff;font-size:18px}
-main{max-width:520px;margin:auto;padding:12px}
-.n{display:flex;gap:8px;align-items:center;margin-bottom:10px}.n b{flex:1;text-align:center;font-size:14px}
-.n button{padding:8px 14px;font:inherit;border:1px solid #dde2ea;border-radius:10px;background:#fff}
-.c{background:#fff;border:1px solid #dde2ea;border-radius:12px;padding:10px;margin-bottom:8px}
-.r{display:flex;gap:8px;margin-top:6px}
-a{flex:1;display:block;text-align:center;padding:12px;border-radius:10px;background:#eef1f5;color:#667085;text-decoration:none;font-weight:600}
-a.on{background:#dcf3ef;color:#0f766e}
-p{font-size:13px;color:#667085}
-@media(prefers-color-scheme:dark){body{background:#0e131b;color:#eef2f8}.c,.n button{background:#18202c;border-color:#2a3444;color:#eef2f8}a{background:#0e131b;color:#9aa6b8}a.on{background:#0f3b37;color:#2dd4bf}}
-</style>
+<link rel="stylesheet" href="style.css">
 </head>
 <body>
-<h1 id="t">Pointage</h1>
+<header><h1 id="t">Pointage</h1></header>
 <main>
-<div class="n"><button id="p" aria-label="Semaine précédente">←</button><b id="w"></b><button id="x" aria-label="Semaine suivante">→</button></div>
+<noscript><div class="msg">Activez JavaScript pour utiliser cette page.</div></noscript>
+<div class="nav" id="nav" hidden><button id="p" aria-label="Semaine précédente">←</button><b id="w"></b><button id="x" aria-label="Semaine suivante">→</button></div>
 <div id="d"></div>
-<p id="m">Quand vous montez, touchez Aller ou Retour : WhatsApp s’ouvre avec le message prêt, envoyez-le. Retouchez pour annuler. Aucun compte n’est nécessaire.</p>
+<div id="tt" hidden></div>
+<p class="hint" id="m"></p>
 </main>
 <script>
+/* Tarif par trajet (DT) : modifiez ce nombre si le tarif change */
+var PRICE=2;
 var APP="https://claude.ai/artifact/VkHMhYsfsDD2YHZEqjGCFf",JC=["Lun","Mar","Mer","Jeu","Ven"],off=0,S={};
-var h=/^(olfa|gaddour)-(\d{8,15})$/.exec((location.hash||"").replace("#","")),ME=h?(h[1]=="olfa"?"o":"g"):"",NM=h?(h[1]=="olfa"?"Olfa":"Gaddour"):"",NUM=h?h[2]:"";
-try{S=JSON.parse(localStorage.getItem("pt"+ME)||"{}")}catch(e){}
 function $(i){return document.getElementById(i)}
 function iso(d){return d.getFullYear()+"-"+("0"+(d.getMonth()+1)).slice(-2)+"-"+("0"+d.getDate()).slice(-2)}
+function fmt(n){return (Math.round(n*100)/100).toString().replace(".",",")}
+var h=/^(olfa|gaddour)(-(\d{8,15}))?$/.exec((location.hash||"").replace("#","")),who="",NUM="";
+if(h){who=h[1];NUM=h[3]||"";try{localStorage.setItem("pt_me",who)}catch(e){}}
+else{try{who=localStorage.getItem("pt_me")||""}catch(e){}if(who!=="olfa"&&who!=="gaddour")who=""}
+var ME=who=="olfa"?"o":who=="gaddour"?"g":"",NM=who=="olfa"?"Olfa":who=="gaddour"?"Gaddour":"";
+try{S=JSON.parse(localStorage.getItem("pt"+ME)||"{}")}catch(e){}
 function draw(){
- if(!h){$("m").textContent="Lien incomplet : demandez à Majd de vous renvoyer votre lien de pointage.";$("d").innerHTML="";return}
+ if(!ME){
+  $("nav").hidden=true;$("tt").hidden=true;$("m").textContent="";
+  $("d").innerHTML='<div class="msg"><b>Qui êtes-vous ?</b><div class="pick"><button data-w="olfa">Olfa</button><button data-w="gaddour">Gaddour</button></div></div>';return}
+ $("nav").hidden=false;
  $("t").textContent="Pointage · "+NM;document.title="Pointage · "+NM;
  var m=new Date();m.setHours(12,0,0,0);m.setDate(m.getDate()-(m.getDay()+6)%7+off*7);
- $("w").textContent="Semaine du "+m.getDate()+"/"+(m.getMonth()+1);var o="";
- for(var i=0;i<5;i++){var d=new Date(m);d.setDate(m.getDate()+i);var ds=iso(d);o+='<div class="c"><b>'+JC[i]+" "+d.getDate()+'</b><div class="r">';
-  ["a","r"].forEach(function(q){var k=ds+"|"+q,on=S[k];
+ $("w").textContent="Semaine du "+m.getDate()+"/"+(m.getMonth()+1);
+ var o="",wn=0;
+ for(var i=0;i<5;i++){
+  var d=new Date(m);d.setDate(m.getDate()+i);var ds=iso(d);
+  o+='<div class="day"><b>'+JC[i]+" "+d.getDate()+'</b><div class="row">';
+  ["a","r"].forEach(function(q){
+   var k=ds+"|"+q,on=S[k];if(on)wn++;
    var tx=NM+" : "+(on?"j’annule ":"j’ai fait ")+JC[i]+" "+d.getDate()+" "+(q=="a"?"aller":"retour")+(on?"":" ✓")+"\n"+APP+"#"+(on?"un":"ck")+"-"+ME+"-"+ds.replace(/-/g,"")+"-"+q;
-   o+='<a href="https://wa.me/'+NUM+'?text='+encodeURIComponent(tx)+'" target="_blank" rel="noopener" data-k="'+k+'" class="'+(on?"on":"")+'">'+(on?"✓ ":"")+(q=="a"?"Aller":"Retour")+'</a>'});
+   o+='<a class="btn'+(on?' on':'')+'" href="https://wa.me/'+NUM+'?text='+encodeURIComponent(tx)+'" target="_blank" rel="noopener" data-k="'+k+'">'+(on?"✓ ":"")+(q=="a"?"Aller":"Retour")+'</a>'});
   o+='</div></div>'}
- $("d").innerHTML=o}
-$("d").onclick=function(e){var a=e.target.closest("a");if(!a)return;var k=a.dataset.k;
+ $("d").innerHTML=o;
+ var all=Object.keys(S).length;
+ $("tt").hidden=false;
+ $("tt").innerHTML='<div class="total"><small>Cette semaine : '+wn+' trajet(s) × '+fmt(PRICE)+' DT = '+fmt(wn*PRICE)+' DT</small><div class="l"><span>Total à régler</span><span class="big">'+fmt(all*PRICE)+' DT</span></div><small>'+all+' trajet(s) cochés au total</small></div>';
+ $("m").textContent="Quand vous montez, touchez Aller ou Retour : WhatsApp s’ouvre avec le message prêt"+(NUM?"":" (choisissez Majd dans vos contacts)")+", envoyez-le. Retouchez pour annuler. Ce montant compte vos propres checks : le relevé de Majd fait foi.";
+}
+$("d").onclick=function(e){
+ var b=e.target.closest("button");if(b&&b.dataset.w){try{localStorage.setItem("pt_me",b.dataset.w)}catch(x){}location.hash=b.dataset.w;location.reload();return}
+ var a=e.target.closest("a");if(!a||!a.dataset.k)return;var k=a.dataset.k;
  setTimeout(function(){if(S[k])delete S[k];else S[k]=1;try{localStorage.setItem("pt"+ME,JSON.stringify(S))}catch(x){}draw()},200)};
-$("p").onclick=function(){off--;draw()};$("x").onclick=function(){off++;draw()};
+$("p").onclick=function(){off--;draw()};
+$("x").onclick=function(){off++;draw()};
 window.addEventListener("hashchange",function(){location.reload()});
 draw();
 </script>
