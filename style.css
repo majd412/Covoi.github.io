@@ -21,3 +21,4 @@ main{max-width:520px;margin:0 auto;padding:14px}
 .total small{display:block;opacity:.8;font-size:13px}
 .total .l{display:flex;justify-content:space-between;align-items:baseline;margin-top:6px}
 .total .big{font-size:28px;font-weight:800}
+button.btn{font:inherit;cursor:pointer}
