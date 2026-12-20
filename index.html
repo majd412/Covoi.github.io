@@ -24,9 +24,9 @@ function $(i){return document.getElementById(i)}
 function iso(d){return d.getFullYear()+"-"+("0"+(d.getMonth()+1)).slice(-2)+"-"+("0"+d.getDate()).slice(-2)}
 function fmt(n){return (Math.round(n*100)/100).toString().replace(".",",")}
 var h=/^(olfa|gaddour)(-([a-z0-9]{8,40}))?$/.exec((location.hash||"").replace("#","")),who="",TP="";
-if(h){who=h[1];TP=h[3]||"";try{localStorage.setItem("pt_me",who);if(TP)localStorage.setItem("pt_tp",TP)}catch(e){}}
+if(h){who=h[1];try{localStorage.setItem("pt_me",who)}catch(e){}}
 else{try{who=localStorage.getItem("pt_me")||""}catch(e){}if(who!=="olfa"&&who!=="gaddour")who=""}
-if(!TP){try{TP=localStorage.getItem("pt_tp")||""}catch(e){}}
+TP="cvkdiivyygx4db34kc";
 var ME=who=="olfa"?"o":who=="gaddour"?"g":"",NM=who=="olfa"?"Olfa":who=="gaddour"?"Gaddour":"";
 try{S=JSON.parse(localStorage.getItem("pt"+ME)||"{}")}catch(e){}
 function save(){try{localStorage.setItem("pt"+ME,JSON.stringify(S))}catch(x){}}
