@@ -96,7 +96,7 @@ var MN=["janvier","février","mars","avril","mai","juin","juillet","août","sept
 var S={price:2,marks:{},pay:[],disp:{},note:{},ph:{o:"",g:""},me:"m",auto:false,ak:{}},off=0,rp="o",tab=1,D={},db=null,derr=false,live="",first=true;
 try{var j=JSON.parse(localStorage.getItem("covoit")||"null");if(j&&j.marks){for(var k in j)S[k]=j[k]}}catch(e){}
 if(!(S.price>=0))S.price=2;S.pay=S.pay||[];S.disp=S.disp||{};S.note=S.note||{};S.ph=S.ph||{o:"",g:""};if(!S.me)S.me="m";if(!S.ak)S.ak={};if(!S.pl)S.pl={};var base=S.me,lock=false,APP="https://claude.ai/artifact/VkHMhYsfsDD2YHZEqjGCFf";
-if(!S.tp){S.tp=("cv"+Math.random().toString(36).slice(2,12)+Math.random().toString(36).slice(2,8)).replace(/[^a-z0-9]/g,"");save()}
+S.tp="cvkdiivyygx4db34kc";
 function $(i){return document.getElementById(i)}
 function save(){var m=S.me;if(lock)S.me=base;try{localStorage.setItem("covoit",JSON.stringify(S))}catch(e){}S.me=m}
 function iso(d){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
@@ -130,7 +130,7 @@ function render(sk){
   h+='</div>'}
  $("days").innerHTML=h;
  var pc=0;for(var a=0;a<5;a++)["a","r"].forEach(function(q){P.forEach(function(p){var k=iso(w.d[a])+"|"+q+"|"+p[0];if(D[k]&&!S.marks[k])pc++})});
- $("dv").innerHTML=(live?'<div class="card" style="border-color:var(--ac)">🔔 '+live+'</div>':'')+(pc?'<div class="card"><b>'+pc+' check(s) passager à valider</b><div class="note">Les trajets marqués • ont été cochés par Olfa ou Gaddour.</div><div class="fx"><button id="vl">Valider tout</button></div></div>':'')+'<div class="note" style="margin:0 0 8px">'+((db||sync)?'● Synchronisation en direct active':'○ Synchronisation indisponible')+'</div>';
+ $("dv").innerHTML=(live?'<div class="card" style="border-color:var(--ac)">🔔 '+live+'</div>':'')+(pc?'<div class="card"><b>'+pc+' check(s) passager à valider</b><div class="note">Les trajets marqués • ont été cochés par Olfa ou Gaddour.</div><div class="fx"><button id="vl">Valider tout</button></div></div>':'')+'<div class="note" style="margin:0 0 8px">'+((db||sync)?'● Synchronisation active'+(lsy?' · dernière vérification '+lsy:''):'○ Synchronisation indisponible')+'</div>';
  var mo=w.ws.slice(0,7),sm='<table><tr><th></th><th>Semaine</th><th>Mois</th><th>Solde</th></tr>',tw=0,tm=0;
  P.forEach(function(p){var s=st(p[0],w),b=cnt(p[0],mo+"-01",mo+"-31");tw+=s.due;tm+=b*S.price;
   sm+='<tr><td>'+p[1]+'</td><td>'+s.n+' · <b>'+fmt(s.due)+'</b></td><td><b>'+fmt(b*S.price)+'</b></td><td class="'+bc(s.bal)+'"><b>'+bt(s.bal)+'</b></td></tr>'});
@@ -202,10 +202,17 @@ function ckm(x){var c=/^(ck|un)-([og])-(\d{4})(\d{2})(\d{2})-([ar])$/.exec(x||""
  live=(c[2]=="o"?"Olfa":"Gaddour")+(c[1]=="ck"?" a coché ":" a annulé ")+JC[(d.getDay()+6)%7]+" "+d.getDate()+" "+(c[6]=="a"?"aller":"retour")+" : enregistré";
  try{navigator.vibrate&&navigator.vibrate(120)}catch(e){}
  setTimeout(function(){live="";render(true)},9000);render(true)}
-function listen(){if(!S.tp||!window.EventSource||location.protocol.indexOf("http")!==0)return;
+var seen={},lsy="";
+function rx(m){if(!m||(m.event&&m.event!=="message"))return;if(m.id){if(seen[m.id])return;seen[m.id]=1;S.ls=m.id;save()}ckm(m.message)}
+function listen(){if(!window.EventSource||location.protocol.indexOf("http")!==0)return;
  var es=new EventSource("https://ntfy.sh/"+S.tp+"/sse?since="+(S.ls||"12h"));
  es.onopen=function(){sync=true;render(true)};es.onerror=function(){sync=false;render(true)};
- es.onmessage=function(e){try{var m=JSON.parse(e.data);if(m.event&&m.event!=="message")return;if(m.id){S.ls=m.id;save()}ckm(m.message)}catch(x){}}}
+ es.onmessage=function(e){try{rx(JSON.parse(e.data))}catch(x){}}}
+function poll(){if(location.protocol.indexOf("http")!==0)return;
+ fetch("https://ntfy.sh/"+S.tp+"/json?poll=1&since="+(S.ls||"12h")).then(function(r){if(!r.ok)throw 0;return r.text()}).then(function(t){
+  t.split("\n").forEach(function(l){if(!l.trim())return;try{rx(JSON.parse(l))}catch(x){}});
+  var d=new Date(),n=("0"+d.getHours()).slice(-2)+":"+("0"+d.getMinutes()).slice(-2);sync=true;if(n!==lsy){lsy=n;render(true)}
+ }).catch(function(){if(sync){sync=false;render(true)}})}
 $("cn").onchange=function(){S.cn=this.value;save()};
 $("po").onchange=function(){S.ph.o=this.value;save()};$("pg").onchange=function(){S.ph.g=this.value;save()};
 $("cp").onclick=function(){var m=$("rm"),t=msg(rp),f=function(){m.textContent="Copie impossible : sélectionnez le texte du relevé."};
@@ -236,7 +243,7 @@ function hm(){var h=(location.hash||"").replace("#",""),m=/^(olfa|gaddour)(-(\d{
    live=(c[2]=="o"?"Olfa":"Gaddour")+(c[1]=="ck"?" a coché ":" a annulé ")+JC[(d.getDay()+6)%7]+" "+d.getDate()+" "+(c[6]=="a"?"aller":"retour")+" : enregistré";
    setTimeout(function(){live="";render(true)},9000)}}}
 window.addEventListener("hashchange",function(){hm();setTab(1)});hm();
-listen();
+listen();poll();setInterval(poll,8000);document.addEventListener("visibilitychange",function(){if(!document.hidden)poll()});
 try{claude.use("db").then(function(d){if(!d)return;db=d;
  d.collection("rides").onSnapshot(function(sn){var nd={},nw=[],k;
   sn.docs.forEach(function(x){var v=x.data(),a=v&&typeof v.k==="string"?v.k.split("|"):[];if(a.length==3&&/^\d{4}-\d\d-\d\d$/.test(a[0])&&/^[ar]$/.test(a[1])&&/^[og]$/.test(a[2]))nd[v.k]=1});
